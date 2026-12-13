@@ -34,6 +34,7 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 
 ### ダッシュボード
 - home, dashboard, ホーム, ダッシュボード
+- updates, upgrade, 更新, アップデート
 
 ### 投稿
 - posts, blog, articles, 投稿, ブログ, 記事
@@ -54,6 +55,9 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 
 ### 外観
 - themes, appearance, design, テーマ, 外観, デザイン
+- install themes, add themes, テーマを追加
+- site editor, editor, fse, サイトエディター, エディター
+- fonts, typography, font library, フォント
 - customizer, customize, カスタマイズ
 - widgets, ウィジェット
 - menus, navigation, メニュー, ナビゲーション
@@ -71,9 +75,12 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 - import, インポート
 - export, エクスポート
 - health, status, サイトヘルス, 状態
+- privacy, gdpr, プライバシー
+- erase personal data, privacy, gdpr, 個人データの消去, プライバシー
 
 ### 設定
 - settings, general, config, 設定, 一般
+- connectors, integrations, ai, コネクタ, 連携
 - writing, 投稿設定
 - reading, 表示設定
 - discussion, ディスカッション
@@ -125,6 +132,11 @@ Adding keywords to "サイトヘルス" (core/site-health): ["health", "status",
 ```
 
 ## バージョン
+
+### 1.0.3
+- WordPress 7.2 のコマンドパレットにおけるサブメニュー項目（`<親>-<子>` 形式）のキーワードマッチングを修正
+- `post_type` 等のクエリパラメータによる誤マッチ（固定ページが投稿キーワードに一致する問題）を修正
+- WordPress 7.2 標準メニュー項目（更新、サイトエディター、フォント、テーマ追加、個人データの消去、コネクタ）のキーワードを追加
 
 ### 1.0.2
 - プラグイン名を「NExT Command Palette Keywords」に変更
