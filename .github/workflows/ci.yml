@@ -1,0 +1,164 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  phpcs:
+    name: phpcs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - run: composer install --no-interaction
+      - run: composer run phpcs
+
+  wp-versions:
+    name: Resolve WordPress versions
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.resolve.outputs.versions }}
+    steps:
+      - name: Fetch WordPress versions from api.wordpress.org
+        id: resolve
+        # 1) stable: 最新メジャー（例: 7.1）とその2つ下のメジャー（例: 7.0 / 6.9）について、
+        #    それぞれ最新のマイナー（例: 7.1.5 / 7.0.9 / 6.9.12）を取得する。
+        #    メジャーは X.Y 単位。7.0 の1つ下は 6.9 なので、番号の引き算ではなく API の一覧から求める。
+        # 2) pre-release: beta チャンネルに Beta / RC（例: 7.2-RC5）があれば、その最新を追加する。
+        #    Beta / RC の期間外は何も追加しない。alpha / nightly は対象外。
+        run: |
+          API=https://api.wordpress.org/core/version-check/1.7/
+          STABLE=$(curl -fsSL --retry 3 "$API" | jq -c '
+            [.offers[].version] | unique
+            | map({v: ., major: (split(".")[0:2] | join("."))})
+            | group_by(.major)
+            | map(max_by(.v | split(".") | map(tonumber)))
+            | sort_by(.major | split(".") | map(tonumber)) | reverse
+            | .[0:3] | map(.v)')
+          # 取得失敗時は STABLE が空になる。空でも確実にエラーにするため文字列で比較する
+          COUNT=$(echo "$STABLE" | jq 'length' 2>/dev/null || true)
+          if [ "$COUNT" != "3" ]; then
+            echo "::error::Failed to resolve 3 WordPress versions: ${STABLE}"
+            exit 1
+          fi
+          LATEST_MAJOR=$(echo "$STABLE" | jq -r '.[0] | split(".")[0:2] | join(".")')
+          # beta チャンネルの取得に失敗しても stable のテストは続ける（空扱い）
+          PRE=$(curl -fsSL --retry 3 "${API}?channel=beta" | jq -r --arg latest "$LATEST_MAJOR" '
+            [.offers[] | select(.response == "development") | .version
+              | select(test("^[0-9]+\\.[0-9]+-(beta|RC)[0-9]+$"))
+              | select((split("-")[0] | split(".") | map(tonumber)) > ($latest | split(".") | map(tonumber)))]
+            | first // empty' || true)
+          if [ -n "$PRE" ]; then
+            VERSIONS=$(echo "$STABLE" | jq -c --arg pre "$PRE" '[$pre] + .')
+          else
+            VERSIONS="$STABLE"
+          fi
+          echo "WordPress versions: ${VERSIONS}"
+          echo "versions=${VERSIONS}" >> "$GITHUB_OUTPUT"
+
+  phpunit:
+    name: "PHPUnit (WP ${{ matrix.wp }} / PHP ${{ matrix.php }})"
+    needs: wp-versions
+    runs-on: ubuntu-latest
+    # Beta / RC（バージョンに "-" を含む）は参考扱い: 失敗してもワークフロー全体は失敗にしない
+    continue-on-error: ${{ contains(matrix.wp, '-') }}
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          # テスト DB はサービス側で作成し、install-wp-tests.sh は第6引数 true で DB 作成をスキップする
+          # （スクリプト側で既存 DB を検出すると read -p の対話入力で CI が止まるため）。
+          MYSQL_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    strategy:
+      fail-fast: false
+      matrix:
+        # WP: 最新メジャー + 2つ下まで + Beta/RC があればその最新（wp-versions ジョブが API から自動取得）
+        # PHP: 8.3（最低）〜 8.5
+        wp: ${{ fromJSON(needs.wp-versions.outputs.versions) }}
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+          extensions: mysqli
+      # vendor/ を Git 追跡している場合は消してから install し直す（dev 依存が本番ビルドに混ざるのを避ける）。
+      # 追跡していない場合もこのステップは安全に動く。
+      - name: Reinstall Composer dependencies (with dev)
+        run: |
+          rm -rf vendor
+          composer install --no-interaction
+      - name: Install WordPress test suite
+        # 引数: <db-name> <db-user> <db-pass> <db-host> <wp-version> <skip-db-create>
+        # 第6引数 true: MySQL サービスが用意した DB を再利用し DB 作成をスキップ
+        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wp }} true
+      - name: Run PHPUnit (unit)
+        # Brain Monkey の Unit テストは WordPress を読み込まない bootstrap（phpunit.xml.dist の既定）で実行する
+        run: vendor/bin/phpunit --testsuite unit
+      - name: Run PHPUnit (integration)
+        # Integration テストは WP テストスイートの bootstrap を明示指定する。
+        # WP_TESTS_DIR は install-wp-tests.sh が /tmp/wordpress-tests-lib を想定するので明示。
+        env:
+          WP_TESTS_DIR: /tmp/wordpress-tests-lib
+        run: vendor/bin/phpunit --testsuite integration --bootstrap tests/phpunit/bootstrap.php
+
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          # vendor / tests は本番プラグインに含まれないため除外する（誤検出回避）。
+          exclude-directories: 'vendor,tests,node_modules'
+          # wp.org では配布しないため plugin_repo カテゴリは除外し、警告は無視する
+          categories: |
+            general
+            performance
+            accessibility
+            security
+          ignore-warnings: true
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - run: npm ci
+      - run: composer install --no-interaction
+      - run: npx playwright install chromium --with-deps
+      - name: Prepare wp-env mapped files
+        run: touch debug.log db.sql
+      - name: Start wp-env
+        run: npx wp-env start
+      - name: Run E2E tests
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

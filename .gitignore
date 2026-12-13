@@ -1,0 +1,22 @@
+.DS_Store
+
+# Dependencies
+vendor/
+node_modules/
+
+# wp-env
+.wp-env.override.json
+debug.log
+db.sql
+
+# Test cache
+.phpunit.result.cache
+.phpunit.cache/
+test-results/
+playwright-report/
+blob-report/
+tests/e2e/.auth/
+
+# Build
+build/
+*.zip

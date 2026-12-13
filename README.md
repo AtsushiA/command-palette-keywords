@@ -34,6 +34,7 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 
 ### ダッシュボード
 - home, dashboard, ホーム, ダッシュボード
+- updates, upgrade, 更新, アップデート
 
 ### 投稿
 - posts, blog, articles, 投稿, ブログ, 記事
@@ -54,6 +55,9 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 
 ### 外観
 - themes, appearance, design, テーマ, 外観, デザイン
+- install themes, add themes, テーマを追加
+- site editor, editor, fse, サイトエディター, エディター
+- fonts, typography, font library, フォント
 - customizer, customize, カスタマイズ
 - widgets, ウィジェット
 - menus, navigation, メニュー, ナビゲーション
@@ -71,9 +75,12 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 - import, インポート
 - export, エクスポート
 - health, status, サイトヘルス, 状態
+- privacy, gdpr, プライバシー
+- erase personal data, privacy, gdpr, 個人データの消去, プライバシー
 
 ### 設定
 - settings, general, config, 設定, 一般
+- connectors, integrations, ai, コネクタ, 連携
 - writing, 投稿設定
 - reading, 表示設定
 - discussion, ディスカッション
@@ -82,17 +89,17 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 
 ## カスタマイズ
 
-キーワードマッピングを追加・変更するには、`command-palette-keywords.php` の `$keyword_mappings` 配列を編集してください。
+キーワードマッピングを追加・変更するには、`command-palette-keywords.php` の `cpk_get_keyword_mappings()` が返す配列を編集してください。
 
 ```php
-$keyword_mappings = array(
-    'your-page.php' => array( 'keyword1', 'keyword2', '日本語キーワード' ),
+return array(
+	'your-page.php' => array( 'keyword1', 'keyword2', '日本語キーワード' ),
 );
 ```
 
 ## 技術詳細
 
-- WordPress 6.9+ が必要（コマンドパレット機能が含まれるバージョン）
+- WordPress 7.0+ / PHP 8.3+ が必要
 - `wp.commands` パッケージを使用
 - コアファイルを変更せずにフック経由で機能を拡張
 
@@ -124,7 +131,39 @@ NExT Command Palette Keywords: Processing 50 commands
 Adding keywords to "サイトヘルス" (core/site-health): ["health", "status", "サイトヘルス", "状態"] [label-match]
 ```
 
+## 開発
+
+必要なもの: Node.js 20+、PHP 8.3+、Composer、Docker（wp-env 用）
+
+```bash
+npm install
+composer install
+touch debug.log db.sql   # wp-env の mappings 用（初回のみ）
+npx wp-env start         # 開発: http://localhost:8888 / テスト: http://localhost:8889（admin / password）
+```
+
+| コマンド | 内容 |
+|---|---|
+| `composer run phpcs` / `composer run phpcbf` | コーディング規約チェック / 自動修正 |
+| `vendor/bin/phpunit --testsuite unit` | Unit テスト（WordPress 不要） |
+| `npx wp-env run tests-cli --env-cwd=wp-content/plugins/command-palette-keywords vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php` | Integration テスト（Unit とは bootstrap が異なるため別々に実行） |
+| `npx playwright install chromium && npm run test:e2e` | E2E テスト（wp-env 起動後） |
+
+- コミット時に husky + lint-staged でステージした PHP ファイルに phpcs が走ります
+- GitHub Actions で phpcs / PHPUnit（WP 最新3メジャー × PHP 8.3〜8.5）/ Plugin Check / E2E を実行します
+- `1.2.3` 形式のタグを push すると、プラグイン zip を添付した GitHub Release が作成されます
+
 ## バージョン
+
+### 1.1.0
+- 動作要件を WordPress 7.0 以上 / PHP 8.3 以上に変更
+- キーワードマッピングを `cpk_get_keyword_mappings()` 関数に切り出し、WordPress コーディング規約に準拠
+- 開発環境（wp-env）、phpcs、PHPUnit、E2E テスト、GitHub Actions による CI とリリース自動化を追加
+
+### 1.0.3
+- WordPress 7.2 のコマンドパレットにおけるサブメニュー項目（`<親>-<子>` 形式）のキーワードマッチングを修正
+- `post_type` 等のクエリパラメータによる誤マッチ（固定ページが投稿キーワードに一致する問題）を修正
+- WordPress 7.2 標準メニュー項目（更新、サイトエディター、フォント、テーマ追加、個人データの消去、コネクタ）のキーワードを追加
 
 ### 1.0.2
 - プラグイン名を「NExT Command Palette Keywords」に変更
