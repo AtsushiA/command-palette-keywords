@@ -1,0 +1,24 @@
+{
+	"name": "command-palette-keywords",
+	"version": "1.0.3",
+	"private": true,
+	"description": "Adds keyword search support to WordPress Command Palette",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"prepare": "husky",
+		"env:start": "wp-env start",
+		"env:stop": "wp-env stop",
+		"test:e2e": "playwright test",
+		"test:e2e:ui": "playwright test --ui"
+	},
+	"lint-staged": {
+		"*.php": "composer run phpcs --"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.0",
+		"@wordpress/e2e-test-utils-playwright": "^3.4.0",
+		"@wordpress/env": "^12.3.0",
+		"husky": "^9.1.7",
+		"lint-staged": "^17.7.0"
+	}
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<ruleset name="NExT Command Palette Keywords">
+	<description>Coding standards for NExT Command Palette Keywords</description>
+
+	<file>./command-palette-keywords.php</file>
+
+	<exclude-pattern>./vendor/*</exclude-pattern>
+	<exclude-pattern>./node_modules/*</exclude-pattern>
+	<exclude-pattern>./tests/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+
+	<rule ref="WordPress"/>
+
+	<!-- Existing public function names use the short "cpk_" prefix. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude name="WordPress.NamingConventions.PrefixAllGlobals.ShortPrefixPassed"/>
+	</rule>
+
+	<rule ref="PHPCompatibilityWP"/>
+	<config name="testVersion" value="8.3-"/>
+
+	<config name="text_domain" value="command-palette-keywords"/>
+	<config name="prefixes" value="cpk"/>
+	<config name="minimum_wp_version" value="7.0"/>
+</ruleset>

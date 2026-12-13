@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get plugin metadata
+        id: meta
+        run: |
+          PLUGIN_SLUG=$(basename $(pwd))
+          VERSION=${GITHUB_REF#refs/tags/}
+          echo "slug=${PLUGIN_SLUG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify version in plugin header
+        run: |
+          HEADER_VERSION=$(grep -oP 'Version:\s*\K[0-9]+\.[0-9]+\.[0-9]+' ${{ steps.meta.outputs.slug }}.php)
+          if [ "$HEADER_VERSION" != "${{ steps.meta.outputs.version }}" ]; then
+            echo "::error::Tag version (${{ steps.meta.outputs.version }}) does not match plugin header version ($HEADER_VERSION)"
+            exit 1
+          fi
+
+      - name: Create plugin zip
+        run: |
+          SLUG="${{ steps.meta.outputs.slug }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          rsync -av \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.husky' \
+            --exclude='bin' \
+            --exclude='vendor' \
+            --exclude='composer.json' \
+            --exclude='debug.log' \
+            --exclude='db.sql' \
+            --exclude='.DS_Store' \
+            --exclude='languages/po2mo.py' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            --exclude='src' \
+            --exclude='.wp-env.json' \
+            --exclude='blueprint.json' \
+            --exclude='package.json' \
+            --exclude='package-lock.json' \
+            --exclude='composer.lock' \
+            --exclude='phpcs.xml.dist' \
+            --exclude='phpunit.xml.dist' \
+            --exclude='playwright.config.ts' \
+            --exclude='.gitignore' \
+            --exclude='.editorconfig' \
+            ./ "/tmp/${SLUG}/"
+          (cd /tmp && zip -r "${GITHUB_WORKSPACE}/${SLUG}-${VERSION}.zip" "${SLUG}/")
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.meta.outputs.slug }}-${{ steps.meta.outputs.version }}.zip
+          generate_release_notes: true

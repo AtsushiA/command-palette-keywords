@@ -89,17 +89,17 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 
 ## カスタマイズ
 
-キーワードマッピングを追加・変更するには、`command-palette-keywords.php` の `$keyword_mappings` 配列を編集してください。
+キーワードマッピングを追加・変更するには、`command-palette-keywords.php` の `cpk_get_keyword_mappings()` が返す配列を編集してください。
 
 ```php
-$keyword_mappings = array(
-    'your-page.php' => array( 'keyword1', 'keyword2', '日本語キーワード' ),
+return array(
+	'your-page.php' => array( 'keyword1', 'keyword2', '日本語キーワード' ),
 );
 ```
 
 ## 技術詳細
 
-- WordPress 6.9+ が必要（コマンドパレット機能が含まれるバージョン）
+- WordPress 7.0+ / PHP 8.3+ が必要
 - `wp.commands` パッケージを使用
 - コアファイルを変更せずにフック経由で機能を拡張
 
@@ -130,6 +130,28 @@ $keyword_mappings = array(
 NExT Command Palette Keywords: Processing 50 commands
 Adding keywords to "サイトヘルス" (core/site-health): ["health", "status", "サイトヘルス", "状態"] [label-match]
 ```
+
+## 開発
+
+必要なもの: Node.js 20+、PHP 8.3+、Composer、Docker（wp-env 用）
+
+```bash
+npm install
+composer install
+touch debug.log db.sql   # wp-env の mappings 用（初回のみ）
+npx wp-env start         # 開発: http://localhost:8888 / テスト: http://localhost:8889（admin / password）
+```
+
+| コマンド | 内容 |
+|---|---|
+| `composer run phpcs` / `composer run phpcbf` | コーディング規約チェック / 自動修正 |
+| `vendor/bin/phpunit --testsuite unit` | Unit テスト（WordPress 不要） |
+| `npx wp-env run tests-cli --env-cwd=wp-content/plugins/command-palette-keywords vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php` | Integration テスト |
+| `npx playwright install chromium && npm run test:e2e` | E2E テスト（wp-env 起動後） |
+
+- コミット時に husky + lint-staged でステージした PHP ファイルに phpcs が走ります
+- GitHub Actions で phpcs / PHPUnit（WP 最新3メジャー × PHP 8.3〜8.5）/ Plugin Check / E2E を実行します
+- `1.2.3` 形式のタグを push すると、プラグイン zip を添付した GitHub Release が作成されます
 
 ## バージョン
 
