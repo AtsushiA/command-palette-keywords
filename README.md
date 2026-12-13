@@ -155,6 +155,11 @@ npx wp-env start         # 開発: http://localhost:8888 / テスト: http://loc
 
 ## バージョン
 
+### 1.1.0
+- 動作要件を WordPress 7.0 以上 / PHP 8.3 以上に変更
+- キーワードマッピングを `cpk_get_keyword_mappings()` 関数に切り出し、WordPress コーディング規約に準拠
+- 開発環境（wp-env）、phpcs、PHPUnit、E2E テスト、GitHub Actions による CI とリリース自動化を追加
+
 ### 1.0.3
 - WordPress 7.2 のコマンドパレットにおけるサブメニュー項目（`<親>-<子>` 形式）のキーワードマッチングを修正
 - `post_type` 等のクエリパラメータによる誤マッチ（固定ページが投稿キーワードに一致する問題）を修正
