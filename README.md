@@ -146,7 +146,7 @@ npx wp-env start         # 開発: http://localhost:8888 / テスト: http://loc
 |---|---|
 | `composer run phpcs` / `composer run phpcbf` | コーディング規約チェック / 自動修正 |
 | `vendor/bin/phpunit --testsuite unit` | Unit テスト（WordPress 不要） |
-| `npx wp-env run tests-cli --env-cwd=wp-content/plugins/command-palette-keywords vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php` | Integration テスト |
+| `npx wp-env run tests-cli --env-cwd=wp-content/plugins/command-palette-keywords vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php` | Integration テスト（Unit とは bootstrap が異なるため別々に実行） |
 | `npx playwright install chromium && npm run test:e2e` | E2E テスト（wp-env 起動後） |
 
 - コミット時に husky + lint-staged でステージした PHP ファイルに phpcs が走ります
