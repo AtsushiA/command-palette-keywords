@@ -4,7 +4,9 @@ test.describe( 'NExT Command Palette Keywords', () => {
 	test( 'plugin is active', async ( { admin, page } ) => {
 		await admin.visitAdminPage( 'plugins.php' );
 		await expect(
-			page.locator( 'tr[data-slug="command-palette-keywords"]' )
+			page.locator(
+				'tr[data-plugin="command-palette-keywords/command-palette-keywords.php"]'
+			)
 		).toHaveClass( /active/ );
 	} );
 

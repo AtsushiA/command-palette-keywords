@@ -73,8 +73,9 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
-          # MYSQL_DATABASE を指定すると DB が既存扱いとなり install-wp-tests.sh の
-          # read -p で対話入力を求められて CI が止まる。第6引数 true で DB 作成をスキップする。
+          # テスト DB はサービス側で作成し、install-wp-tests.sh は第6引数 true で DB 作成をスキップする
+          # （スクリプト側で既存 DB を検出すると read -p の対話入力で CI が止まるため）。
+          MYSQL_DATABASE: wordpress_test
         ports:
           - 3306:3306
         options: >-
