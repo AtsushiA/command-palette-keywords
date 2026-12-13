@@ -48,6 +48,7 @@ function cpk_enqueue_command_keywords() {
     $keyword_mappings = array(
         // Dashboard
         'index.php' => array( 'home', 'dashboard', 'ホーム', 'ダッシュボード' ),
+        'update-core.php' => array( 'updates', 'upgrade', '更新', 'アップデート' ),
 
         // Posts
         'edit.php' => array( 'posts', 'blog', 'articles', '投稿', 'ブログ', '記事' ),
@@ -68,6 +69,9 @@ function cpk_enqueue_command_keywords() {
 
         // Appearance
         'themes.php' => array( 'themes', 'appearance', 'design', 'テーマ', '外観', 'デザイン' ),
+        'theme-install.php' => array( 'install themes', 'add themes', 'テーマを追加' ),
+        'site-editor.php' => array( 'site editor', 'editor', 'fse', 'サイトエディター', 'エディター' ),
+        'font-library.php' => array( 'fonts', 'typography', 'font library', 'フォント' ),
         'customize.php' => array( 'customizer', 'customize', 'カスタマイズ' ),
         'widgets.php' => array( 'widgets', 'ウィジェット' ),
         'nav-menus.php' => array( 'menus', 'navigation', 'メニュー', 'ナビゲーション' ),
@@ -89,9 +93,11 @@ function cpk_enqueue_command_keywords() {
         'export.php' => array( 'export', 'エクスポート' ),
         'site-health.php' => array( 'health', 'status', 'サイトヘルス', '状態' ),
         'export-personal-data.php' => array( 'privacy', 'gdpr', 'プライバシー' ),
+        'erase-personal-data.php' => array( 'erase personal data', 'privacy', 'gdpr', '個人データの消去', 'プライバシー' ),
 
         // Settings
         'options-general.php' => array( 'settings', 'general', 'config', '設定', '一般' ),
+        'options-connectors.php' => array( 'connectors', 'integrations', 'ai', 'コネクタ', '連携' ),
         'options-writing.php' => array( 'writing', '投稿設定' ),
         'options-reading.php' => array( 'reading', '表示設定' ),
         'options-discussion.php' => array( 'discussion', 'comments', 'ディスカッション' ),

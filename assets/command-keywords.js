@@ -16,6 +16,8 @@
 
     // Get keyword mappings from PHP
     const keywordMappings = window.commandPaletteKeywords?.mappings || {};
+    const sortedMappingKeys = Object.keys(keywordMappings).sort((a, b) => b.length - a.length);
+    const PARENT_MENU_SLUG_PATTERN = /^[^?]+\.php(?:\?.*)?$/;
 
     /**
      * Extract the file/slug from a URL for matching
@@ -37,26 +39,74 @@
     }
 
     /**
-     * Match URL against keyword mapping keys
+     * Check whether a query string changes the target screen entity/page
      */
-    function findKeywordsForUrl(url) {
-        const slug = extractSlugFromUrl(url);
+    function hasDistinguishingQuery(queryString) {
+        if (!queryString) return false;
+        const params = new URLSearchParams(queryString);
+        const postType = params.get('post_type');
+        return Boolean(
+            (postType && postType !== 'post') ||
+            params.has('taxonomy') ||
+            params.has('page')
+        );
+    }
 
-        // Direct match
+    /**
+     * Match a single slug (without parent prefix) against keyword mapping keys
+     */
+    function matchSingleSlug(slug) {
         if (keywordMappings[slug]) {
             return keywordMappings[slug];
         }
 
-        // Try matching without query parameters
-        const fileOnly = slug.split('?')[0];
-        if (keywordMappings[fileOnly]) {
-            return keywordMappings[fileOnly];
+        const qIndex = slug.indexOf('?');
+        if (qIndex !== -1) {
+            const fileOnly = slug.slice(0, qIndex);
+            const query = slug.slice(qIndex + 1);
+            if (!hasDistinguishingQuery(query) && keywordMappings[fileOnly]) {
+                return keywordMappings[fileOnly];
+            }
         }
 
-        // Try partial matches
-        for (const [key, keywords] of Object.entries(keywordMappings)) {
-            if (slug.includes(key) || key.includes(slug)) {
-                return keywords;
+        return null;
+    }
+
+    /**
+     * Match URL or WordPress menu command name (`<parent>-<child>`) against keyword mapping keys
+     */
+    function findKeywordsForUrl(url) {
+        const slug = extractSlugFromUrl(url);
+        if (!slug) return [];
+
+        // 1. Direct match on the full slug
+        const directMatch = matchSingleSlug(slug);
+        if (directMatch) {
+            return directMatch;
+        }
+
+        // 2. Submenu command match: WordPress registers submenus as `<parent_slug>-<submenu_slug>`
+        //    Check longest keys first so specific submenu keys win over parent keys.
+        for (const key of sortedMappingKeys) {
+            const suffix = '-' + key;
+            if (slug.endsWith(suffix)) {
+                const prefix = slug.slice(0, slug.length - suffix.length);
+                if (PARENT_MENU_SLUG_PATTERN.test(prefix)) {
+                    return keywordMappings[key];
+                }
+            }
+
+            // Also handle submenu keys followed by non-distinguishing query params (e.g. customize.php?return=...)
+            if (!key.includes('?')) {
+                const marker = '-' + key + '?';
+                const markerIndex = slug.lastIndexOf(marker);
+                if (markerIndex !== -1) {
+                    const prefix = slug.slice(0, markerIndex);
+                    const query = slug.slice(markerIndex + marker.length);
+                    if (PARENT_MENU_SLUG_PATTERN.test(prefix) && !hasDistinguishingQuery(query)) {
+                        return keywordMappings[key];
+                    }
+                }
             }
         }
 
@@ -140,6 +190,14 @@
             if (matchedKeywords.length > 0) {
                 const existingKeywords = command.keywords || [];
                 const mergedKeywords = [...new Set([...existingKeywords, ...matchedKeywords])];
+
+                // Skip re-registration if all matched keywords are already present
+                if (
+                    mergedKeywords.length === existingKeywords.length &&
+                    mergedKeywords.every((kw, idx) => existingKeywords[idx] === kw)
+                ) {
+                    return;
+                }
 
                 if (DEBUG) {
                     console.log(`Adding keywords to "${command.label}" (${command.name}):`, matchedKeywords, `[${matchSource}]`);
