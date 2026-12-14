@@ -7,7 +7,7 @@ test.describe( 'NExT Command Palette Keywords', () => {
 			page.locator(
 				'tr[data-plugin="command-palette-keywords/command-palette-keywords.php"]'
 			)
-		).toHaveClass( /active/ );
+		).toHaveClass( /(^|\s)active(\s|$)/ );
 	} );
 
 	test( 'keyword mappings are passed to the admin screen', async ( {
