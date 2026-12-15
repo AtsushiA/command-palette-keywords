@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NExT Command Palette Keywords
  * Description:       Adds keyword search support to WordPress Command Palette
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 7.0
  * Requires PHP:      8.3
  * Author:            NExT-Season (created by Claude Code)
@@ -121,7 +121,7 @@ function cpk_enqueue_command_keywords() {
 		'command-palette-keywords',
 		plugins_url( 'assets/command-keywords.js', __FILE__ ),
 		array( 'wp-commands', 'wp-core-commands', 'wp-data', 'wp-hooks' ),
-		'1.1.0',
+		'1.2.0',
 		true
 	);
 
