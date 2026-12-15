@@ -37,7 +37,7 @@ add_action( 'plugins_loaded', 'cpk_load_textdomain' );
  * @return array<string, string[]> Keywords for each admin screen.
  */
 function cpk_get_keyword_mappings() {
-	return array(
+	$mappings = array(
 		// Dashboard.
 		'index.php'                       => array( 'home', 'dashboard', 'ホーム', 'ダッシュボード' ),
 		'update-core.php'                 => array( 'updates', 'upgrade', '更新', 'アップデート' ),
@@ -97,6 +97,15 @@ function cpk_get_keyword_mappings() {
 		'options-permalink.php'           => array( 'permalinks', 'urls', 'パーマリンク' ),
 		'options-privacy.php'             => array( 'privacy', 'プライバシー' ),
 	);
+
+	/**
+	 * Filters the keyword mappings used to enhance command palette commands.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param array<string, string[]> $mappings Keywords keyed by admin menu slug.
+	 */
+	return apply_filters( 'cpk_keyword_mappings', $mappings );
 }
 
 /**

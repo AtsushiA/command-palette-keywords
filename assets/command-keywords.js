@@ -114,6 +114,24 @@
     }
 
     /**
+     * Check whether a label contains a keyword.
+     *
+     * Keywords that start/end with an ASCII letter or digit must match on a word boundary,
+     * so that "ai" does not match "Email". Japanese has no word separators, so those
+     * keywords match anywhere in the label.
+     */
+    function labelContainsKeyword(label, keyword) {
+        const needle = keyword.toLowerCase();
+        if (!needle) return false;
+
+        const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const before = /^[a-z0-9]/.test(needle) ? '(?<![a-z0-9])' : '';
+        const after = /[a-z0-9]$/.test(needle) ? '(?![a-z0-9])' : '';
+
+        return new RegExp(before + escaped + after).test(label.toLowerCase());
+    }
+
+    /**
      * Enhance commands with keywords
      */
     function enhanceCommandsWithKeywords() {
@@ -173,12 +191,9 @@
 
             // If we couldn't find URL from name, try to infer from label
             if (matchedKeywords.length === 0 && command.label) {
-                // Check if label contains hints
-                const label = command.label.toLowerCase();
-
                 // Try to match based on label content
                 for (const keywords of Object.values(keywordMappings)) {
-                    if (keywords.some(kw => label.includes(kw.toLowerCase()))) {
+                    if (keywords.some(kw => labelContainsKeyword(command.label, kw))) {
                         matchedKeywords = keywords;
                         matchSource = 'label-match';
                         break;

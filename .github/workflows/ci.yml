@@ -19,6 +19,17 @@ jobs:
       - run: composer install --no-interaction
       - run: composer run phpcs
 
+  js-unit:
+    name: JS Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Node.js 標準のテストランナーのみ使うため npm ci は不要
+      - run: npm run test:js
+
   wp-versions:
     name: Resolve WordPress versions
     runs-on: ubuntu-latest
