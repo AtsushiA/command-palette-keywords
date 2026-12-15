@@ -61,13 +61,16 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 - customizer, customize, カスタマイズ
 - widgets, ウィジェット
 - menus, navigation, メニュー, ナビゲーション
+- editor, code, エディター, コード
 
 ### プラグイン
 - plugins, extensions, プラグイン, 拡張機能
 - install plugins, add plugins, プラグインを追加
+- plugin editor, プラグインエディター
 
 ### ユーザー
 - users, members, ユーザー, メンバー
+- new user, add user, 新規ユーザー
 - profile, account, プロフィール, アカウント
 
 ### ツール
@@ -83,17 +86,27 @@ WordPress のコマンドパレットにキーワード検索機能を追加す�
 - connectors, integrations, ai, コネクタ, 連携
 - writing, 投稿設定
 - reading, 表示設定
-- discussion, ディスカッション
+- discussion, comments, ディスカッション
+- media settings, メディア設定
 - permalinks, urls, パーマリンク
 - privacy, プライバシー
 
 ## カスタマイズ
 
-キーワードマッピングを追加・変更するには、`command-palette-keywords.php` の `cpk_get_keyword_mappings()` が返す配列を編集してください。
+キーワードマッピングを追加・変更するには、`cpk_keyword_mappings` フィルターを使用してください。テーマの `functions.php` や自作プラグインに記述すれば、このプラグインを更新しても変更が消えません。
 
 ```php
-return array(
-	'your-page.php' => array( 'keyword1', 'keyword2', '日本語キーワード' ),
+add_filter(
+	'cpk_keyword_mappings',
+	function ( $mappings ) {
+		// 既存の画面にキーワードを追加。
+		$mappings['upload.php'][] = '写真';
+
+		// 新しい画面を追加（キーは .php を含む管理メニューのスラッグ）。
+		$mappings['edit.php?post_type=product'] = array( 'shop', '商品' );
+
+		return $mappings;
+	}
 );
 ```
 
@@ -115,20 +128,20 @@ return array(
    - 以下の方法でキーワードをマッチング：
      - コマンド名からの直接マッチング（`.php` ファイル名）
      - `core/` プレフィックス付きコマンド名のパターンマッチング
-     - コマンドラベルからのコンテンツマッチング
+     - コマンドラベルからのコンテンツマッチング（英数字のキーワードは単語単位、日本語は部分一致）
    - 既存キーワードと新規キーワードをマージして再登録
-   - 必要最小限のデバッグ情報のみコンソールに出力
+   - デバッグ情報は既定ではコンソールに出力しない
 
 ### デバッグ
 
-ブラウザの開発者ツール（F12）のConsoleタブを開くと、以下の情報が表示されます：
+デバッグログは既定では出力されません。開発環境で `assets/command-keywords.js` の `const DEBUG = false;` を `true` に変更すると、ブラウザの開発者ツール（F12）のConsoleタブに以下の情報が表示されます：
 - 処理されたコマンド数
 - 各コマンドに追加されたキーワード
-- マッチング方法（name-direct, name-pattern, label-match, url-match）
+- マッチング方法（url-match, name-pattern, label-match）
 
 ```
-NExT Command Palette Keywords: Processing 50 commands
-Adding keywords to "サイトヘルス" (core/site-health): ["health", "status", "サイトヘルス", "状態"] [label-match]
+Command Palette Keywords: Processing 50 commands
+Adding keywords to "Go to: Tools > Site Health" (tools.php-site-health.php): ["health", "status", "サイトヘルス", "状態"] [url-match]
 ```
 
 ## 開発
@@ -147,13 +160,20 @@ npx wp-env start         # 開発: http://localhost:8888 / テスト: http://loc
 | `composer run phpcs` / `composer run phpcbf` | コーディング規約チェック / 自動修正 |
 | `vendor/bin/phpunit --testsuite unit` | Unit テスト（WordPress 不要） |
 | `npx wp-env run tests-cli --env-cwd=wp-content/plugins/command-palette-keywords vendor/bin/phpunit --testsuite integration --bootstrap=tests/phpunit/bootstrap.php` | Integration テスト（Unit とは bootstrap が異なるため別々に実行） |
+| `npm run test:js` | JS のキーワードマッチングの単体テスト（WordPress 不要） |
 | `npx playwright install chromium && npm run test:e2e` | E2E テスト（wp-env 起動後） |
 
 - コミット時に husky + lint-staged でステージした PHP ファイルに phpcs が走ります
-- GitHub Actions で phpcs / PHPUnit（WP 最新3メジャー × PHP 8.3〜8.5）/ Plugin Check / E2E を実行します
+- GitHub Actions で phpcs / JS 単体テスト / PHPUnit（WP 最新3メジャー × PHP 8.3〜8.5）/ Plugin Check / E2E を実行します
 - `1.2.3` 形式のタグを push すると、プラグイン zip を添付した GitHub Release が作成されます
 
 ## バージョン
+
+### 1.2.0
+- 「Email」「Maintenance」などのメニューに無関係なキーワード（`ai` 等）が付く問題を修正（英数字のキーワードを単語単位の一致に変更）
+- キーワードマッピングを変更できる `cpk_keyword_mappings` フィルターを追加
+- JS のキーワードマッチングの単体テストを追加
+- README のデバッグ手順・動作要件・キーワード一覧を実装に合わせて修正
 
 ### 1.1.0
 - 動作要件を WordPress 7.0 以上 / PHP 8.3 以上に変更
@@ -183,15 +203,17 @@ npx wp-env start         # 開発: http://localhost:8888 / テスト: http://loc
 
 ### キーワードで検索できない場合
 
-1. ブラウザの開発者ツール（F12）を開く
-2. Consoleタブを確認
-3. "NExT Command Palette Keywords: Processing" というログが表示されているか確認
-4. 該当するコマンドにキーワードが追加されているか確認
-5. ページをリロードして再試行
+1. ページをリロードして再試行
+2. ブラウザの開発者ツール（F12）のConsoleタブにエラーが出ていないか確認
+3. Consoleタブで次を実行し、該当するコマンドの `keywords` にキーワードが追加されているか確認
+
+   ```js
+   wp.data.select( 'core/commands' ).getCommands().map( ( c ) => [ c.name, c.label, c.keywords ] )
+   ```
 
 ### 期待通りに動作しない場合
 
-- WordPress 6.9以上を使用していることを確認
+- WordPress 7.0 以上 / PHP 8.3 以上を使用していることを確認
 - プラグインが有効化されていることを確認
 - ブラウザのキャッシュをクリア
 - 他のプラグインとの競合がないか確認

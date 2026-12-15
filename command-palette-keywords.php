@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NExT Command Palette Keywords
  * Description:       Adds keyword search support to WordPress Command Palette
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 7.0
  * Requires PHP:      8.3
  * Author:            NExT-Season (created by Claude Code)
@@ -37,7 +37,7 @@ add_action( 'plugins_loaded', 'cpk_load_textdomain' );
  * @return array<string, string[]> Keywords for each admin screen.
  */
 function cpk_get_keyword_mappings() {
-	return array(
+	$mappings = array(
 		// Dashboard.
 		'index.php'                       => array( 'home', 'dashboard', 'ホーム', 'ダッシュボード' ),
 		'update-core.php'                 => array( 'updates', 'upgrade', '更新', 'アップデート' ),
@@ -97,6 +97,15 @@ function cpk_get_keyword_mappings() {
 		'options-permalink.php'           => array( 'permalinks', 'urls', 'パーマリンク' ),
 		'options-privacy.php'             => array( 'privacy', 'プライバシー' ),
 	);
+
+	/**
+	 * Filters the keyword mappings used to enhance command palette commands.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param array<string, string[]> $mappings Keywords keyed by admin menu slug.
+	 */
+	return apply_filters( 'cpk_keyword_mappings', $mappings );
 }
 
 /**
@@ -112,7 +121,7 @@ function cpk_enqueue_command_keywords() {
 		'command-palette-keywords',
 		plugins_url( 'assets/command-keywords.js', __FILE__ ),
 		array( 'wp-commands', 'wp-core-commands', 'wp-data', 'wp-hooks' ),
-		'1.1.0',
+		'1.2.0',
 		true
 	);
 
